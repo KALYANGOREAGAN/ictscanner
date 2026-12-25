@@ -184,19 +184,30 @@ This method will hide the credit message when you first import the library.
 
 The optional GitHub Actions monitor checks the seven major Forex pairs for
 completed 4-hour setups using active order blocks, fair value gaps, liquidity
-sweeps, session weighting, and unswept swing targets. It runs hourly and emails
-new setups through Gmail. It is a periodic indicator scan, not a real-time
-trading or execution service.
+sweeps, a daily directional bias, session weighting, and unswept swing targets.
+It fetches completed H4 and daily candles, runs hourly, and emails new setups
+through Gmail. It is a periodic indicator scan, not a real-time trading or
+execution service.
 
-The scanner defaults to 14-bar ATR, 5-bar swings, a 20-bar order-block impulse
-lookback, a maximum order-block width of 1.5 ATR, and a minimum current-price
-reward/risk of 2.0. It accepts a setup only with a direction-matched sweep or
-OB/FVG confluence; confluence adds one score point, London/New York sweeps add
-one, and Asia-only sweeps subtract one. Session windows use local London
-(07:00–12:00), New York (08:00–12:00), and Tokyo (09:00–15:00) time. For a
-multi-hour candle, any overlapping session is considered; candle data cannot
-identify the exact intrabar sweep time. Optional repository Actions variables
-`SMC_MIN_RR` and `SMC_MIN_SCORE` override the RR and score thresholds.
+Swings are confirmed fractals (each pivot is used only after its right-hand
+confirmation bars close). The scanner defaults to 14-bar ATR, 5-bar swings, a
+20-bar order-block lookback, 1.5 ATR maximum zone width, 1.5 ATR minimum
+impulse, a 0.25 ATR stop buffer, and a minimum stop distance of 1 ATR or 1.5
+zone widths, whichever is larger. Entry distance is capped at 0.5 ATR and the
+minimum reward/risk is 2.0. Setups require daily bias and premium/discount
+alignment, plus either an H4 sweep followed by BOS/MSS or OB/FVG confluence.
+London/New York sessions add one score point; Asia and off-session setups are
+penalized. The default score threshold is 4. Session windows use local London
+(07:00–12:00), New York (08:00–12:00), and Tokyo (09:00–15:00) time. Since a
+four-hour bar can overlap multiple sessions, candle data cannot identify the
+exact intrabar sweep time.
+
+Repository Actions variables can override thresholds:
+`SMC_MIN_RR`, `SMC_MIN_SCORE`, `SMC_COOLDOWN_HOURS`, `SMC_SL_BUFFER_ATR`,
+`SMC_MIN_SL_ATR`, `SMC_MIN_SL_ZONE_MULT`, `SMC_MAX_ZONE_ATR`, and
+`SMC_MAX_LIMIT_ATR`. A persistent setup-key cooldown suppresses repeats by
+symbol, direction, pip-rounded zone, target, and entry band; its default is 36
+hours. Checkpoints and cooldown records are stored in the Actions cache.
 
 To enable it:
 
@@ -211,11 +222,13 @@ To enable it:
    `send_test_email` enabled to test the Gmail configuration.
 
 The first successful market scan initializes the saved candle checkpoints and
-does not send alerts for historical setups. Subsequent runs report each newly
-confirmed event once. GitHub Actions schedules can be delayed, so delivery is
-not guaranteed exactly at candle close. The seven-pair hourly schedule uses
-about 168 Twelve Data candle requests per day, within the free plan's published
-800-request daily limit, subject to Twelve Data plan and API changes.
+does not send alerts for historical setups. Subsequent runs report qualifying
+setups once per cooldown period. GitHub Actions schedules can be delayed, so
+delivery is not guaranteed exactly at candle close. The seven-pair hourly scan
+makes about 336 Twelve Data candle requests per day (H4 and daily per symbol),
+with requests paced at 8-second intervals to stay within the free plan's
+published 8-credits/minute and 800-requests/day limits. Each scan therefore
+takes roughly two minutes. Limits are subject to plan and API changes.
 
 ## Contributing
 

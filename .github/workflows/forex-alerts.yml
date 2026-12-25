@@ -46,7 +46,13 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           SMC_MIN_RR: ${{ vars.SMC_MIN_RR || '2.0' }}
-          SMC_MIN_SCORE: ${{ vars.SMC_MIN_SCORE || '1' }}
+          SMC_MIN_SCORE: ${{ vars.SMC_MIN_SCORE || '4' }}
+          SMC_COOLDOWN_HOURS: ${{ vars.SMC_COOLDOWN_HOURS || '36' }}
+          SMC_SL_BUFFER_ATR: ${{ vars.SMC_SL_BUFFER_ATR || '0.25' }}
+          SMC_MIN_SL_ATR: ${{ vars.SMC_MIN_SL_ATR || '1.0' }}
+          SMC_MIN_SL_ZONE_MULT: ${{ vars.SMC_MIN_SL_ZONE_MULT || '1.5' }}
+          SMC_MAX_ZONE_ATR: ${{ vars.SMC_MAX_ZONE_ATR || '1.5' }}
+          SMC_MAX_LIMIT_ATR: ${{ vars.SMC_MAX_LIMIT_ATR || '0.5' }}
           SMC_SEND_TEST_EMAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.send_test_email || false }}
         run: python -m smartmoneyconcepts.alert_monitor
 

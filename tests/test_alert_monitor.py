@@ -96,8 +96,9 @@ class TestAlertMonitor(unittest.TestCase):
         setup = {
             "symbol": "EUR/USD",
             "direction": "bullish",
-            "entry_type": "limit order",
+            "entry_type": "LIMIT",
             "entry_price": 1.1,
+            "pip_size": 0.0001,
             "market_price": 1.15,
             "zone_mid": 1.1,
             "zone_top": 1.2,
@@ -107,6 +108,8 @@ class TestAlertMonitor(unittest.TestCase):
             "target": 1.5,
             "rr_zone_mid": 3.6,
             "rr_market": 3.5,
+            "rr_limit": 3.6,
+            "rr_current": 3.5,
             "score": 2,
             "sessions": ["London"],
             "timestamp": timestamps.iloc[-1],
@@ -158,8 +161,9 @@ class TestAlertMonitor(unittest.TestCase):
         setup = {
             "symbol": "EUR/USD",
             "direction": "bullish",
-            "entry_type": "limit order",
+            "entry_type": "LIMIT",
             "entry_price": 1.1,
+            "pip_size": 0.0001,
             "market_price": 1.15,
             "zone_mid": 1.1,
             "zone_top": 1.2,
@@ -169,6 +173,8 @@ class TestAlertMonitor(unittest.TestCase):
             "target": 1.5,
             "rr_zone_mid": 3.6,
             "rr_market": 3.5,
+            "rr_limit": 3.6,
+            "rr_current": 3.5,
             "score": 2,
             "sessions": ["London"],
             "timestamp": timestamps.iloc[-1],
@@ -203,6 +209,67 @@ class TestAlertMonitor(unittest.TestCase):
             self.assertEqual(
                 state["last_checked"]["EUR/USD"], timestamps.iloc[0].isoformat()
             )
+
+    def test_setup_cooldown_deduplicates_same_zone_and_target(self):
+        setup = {
+            "symbol": "GBP/USD",
+            "direction": "bearish",
+            "entry_type": "LIMIT",
+            "entry_price": 1.2797,
+            "zone_mid": 1.279695,
+            "pip_size": 0.0001,
+            "zone_bottom": 1.27952,
+            "zone_top": 1.27987,
+            "target": 1.275,
+            "sessions": ["London"],
+        }
+        state = {
+            "setup_alerts": {
+                alert_monitor.setup_dedup_key(setup): "2024-12-24T12:00:00+00:00"
+            }
+        }
+        repeated_setup = dict(setup)
+        repeated_setup["entry_type"] = "MARKET"
+        repeated_setup["entry_price"] = 1.27974
+        repeated_setup["zone_bottom"] = 1.279524
+        repeated_setup["zone_top"] = 1.279874
+        repeated_setup["target"] = 1.275001
+
+        eligible, suppressed = alert_monitor.filter_setup_cooldowns(
+            [repeated_setup],
+            state,
+            cooldown_hours=36,
+            now=pd.Timestamp("2024-12-24T16:00:00Z").to_pydatetime(),
+        )
+
+        self.assertEqual(eligible, [])
+        self.assertEqual(suppressed, [repeated_setup])
+
+    def test_alert_format_rounds_prices_and_labels_entry_rr(self):
+        setup = {
+            "symbol": "GBP/USD",
+            "direction": "bearish",
+            "entry_type": "LIMIT",
+            "entry_price": 1.280134571,
+            "zone_bottom": 1.2795242,
+            "zone_top": 1.2798749,
+            "stop": 1.2812488,
+            "target": 1.2753219,
+            "rr_limit": 2.71,
+            "rr_current": 1.18,
+            "pip_size": 0.0001,
+            "score": 4,
+            "sessions": [],
+            "timestamp": pd.Timestamp("2024-12-24T12:00:00Z"),
+            "zone_source": "OB+FVG",
+        }
+
+        line = alert_monitor.format_setup_line(setup)
+
+        self.assertIn("LIMIT entry 1.28013", line)
+        self.assertIn("SL 1.28125", line)
+        self.assertIn("RR LIMIT@zone-mid 2.71; RR MARKET@now 1.18", line)
+        self.assertNotIn("1.280134571", line)
 
 
 if __name__ == "__main__":
